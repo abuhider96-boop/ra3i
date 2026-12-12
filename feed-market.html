@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>منصة بيع وشراء الأعلاف - الراعي</title>
+<style>
+  :root{--g:#1f7a4d;--bg:#f6f7f4;--card:#fff;--line:#dde3da;--txt:#152018;--muted:#63705f;--warn:#b26a00;--ok:#1f7a4d;--bad:#b3261e;--gold:#8a6d1c;--pink:#a51e1e;--blue:#0a4d80}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--txt)}
+  header{background:var(--g);color:#fff;padding:16px;text-align:center;font-size:20px;font-weight:700}
+  main{max-width:900px;margin:auto;padding:12px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+  h2{font-size:18px;margin:0 0 12px}
+  h3{font-size:16px;margin:14px 0 8px}
+  label{display:block;font-size:13px;margin:10px 0 5px;color:var(--muted)}
+  input,select,textarea,button{width:100%;padding:11px;border:1px solid var(--line);border-radius:11px;font:inherit;background:#fff}
+  textarea{min-height:70px;resize:vertical}
+  button{background:var(--g);color:#fff;border:0;font-weight:700;margin-top:12px;cursor:pointer}
+  button.alt{background:#fff;color:var(--g);border:1px solid var(--g)}
+  button.danger{background:var(--bad)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:520px){.row{grid-template-columns:1fr}}
+  .card{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;background:#fbfcfa}
+  .badge{display:inline-block;background:#e7f3ec;color:var(--g);padding:4px 9px;border-radius:99px;font-size:12px;font-weight:700;margin:2px}
+  .badge.warn{background:#fff4e0;color:var(--warn)}
+  .badge.rate{background:#eaf5ff;color:var(--blue)}
+  .muted{color:var(--muted);font-size:13px}
+  .total{font-weight:800;color:var(--g);font-size:17px}
+  .syp{color:var(--gold);font-size:13px;font-weight:600}
+  .media{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .media img,.media video{width:110px;height:85px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+  .empty{color:var(--muted);text-align:center;padding:10px}
+  .check{display:flex;align-items:center;gap:8px;margin-top:10px}
+  .check input{width:auto}
+  a{color:var(--g)}
+  .price-ok{color:var(--ok);font-weight:700}
+  .admin-note{background:#fff4e0;border:1px dashed var(--warn);color:#5a3a00;padding:10px;border-radius:12px;font-size:13px;margin-bottom:10px}
+  .rate-box{background:#eaf5ff;border:1px solid var(--blue);padding:10px;border-radius:12px;margin-bottom:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .rate-box input{max-width:160px;margin:0}
+  .rate-box button{margin:0;width:auto;padding:8px 16px}
+  .pay-info{background:#fdecec;border:1px solid #e0b0b0;color:#7a1414;padding:10px;border-radius:12px;font-size:13px;margin-top:8px}
+  .top-rate{background:#eaf5ff;color:var(--blue);padding:8px 12px;border-radius:10px;text-align:center;font-size:13px;font-weight:600;margin-bottom:12px}
+  .bulletin-header{background:linear-gradient(135deg,#eaf5ff,#d4e8f7);border:1px solid var(--blue);padding:14px;border-radius:14px;margin-bottom:14px;text-align:center}
+  .bulletin-header .date{font-size:17px;font-weight:800;color:var(--blue)}
+  .bulletin-header .upd{font-size:12px;color:var(--muted);margin-top:6px}
+  .price-board{background:#fbfcfa;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .price-row{padding:12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .price-row:last-child{border-bottom:0}
+  .price-row-left{flex:1;min-width:0}
+  .price-row-right{text-align:left;white-space:nowrap}
+  .price-usd{font-weight:800;color:var(--g);font-size:16px}
+  .admin-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
+  .admin-table th{background:#f0f5f0;padding:8px;text-align:right;border-bottom:2px solid var(--g);font-weight:700}
+  .admin-table td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
+  .admin-table input,.admin-table select{padding:7px;font-size:13px;border-radius:8px;margin:0}
+  .admin-table input{max-width:100px}
+  .admin-table select{max-width:110px}
+  @media(max-width:520px){.admin-table th,.admin-table td{padding:5px;font-size:12px}.admin-table input{max-width:80px;padding:5px}.admin-table select{max-width:80px;padding:5px}}
+  .warn-box{background:#fdecec;color:#7a1414;padding:14px;border-radius:12px;margin-bottom:12px;text-align:center;font-size:14px}
+  .loading{text-align:center;color:var(--muted);padding:14px}
+</style>
+</head>
+<body>
+<header>منصة بيع وشراء الأعلاف 🌾</header>
+<main>
+
+<div id="firebaseWarn" class="warn-box" style="display:none">
+  ⚠️ <b>Firebase غير مُعد بعد.</b><br>
+  ضع إعدادات firebaseConfig في أعلى السكربت لتفعيل النشرة المشتركة.
+</div>
+
+<div class="top-rate" id="topRate">جاري التحميل...</div>
+
+<section>
+  <h2>📅 نشرة أسعار العلف اليومية</h2>
+  <div class="bulletin-header">
+    <div class="date" id="boardDate">—</div>
+    <div class="upd" id="boardUpdated">جاري التحميل...</div>
+  </div>
+  <label>اختر محافظتك</label>
+  <select id="userGovSelect"></select>
+  <div id="userPriceBoard" style="margin-top:12px">
+    <div class="loading">جاري تحميل النشرة...</div>
+  </div>
+</section>
+
+<section>
+  <h2>منصة بيع وشراء الأعلاف</h2>
+  <div class="muted" style="margin-bottom:8px">
+    البائع يقدّم طلبه. يصل للمسؤول للمراجعة، وبعد الموافقة يُنشر الإعلان بدون رقم البائع. المشتري يتواصل مع المسؤول فقط.
+  </div>
+
+  <form id="listingForm">
+    <div class="row">
+      <div>
+        <label>نوع الإعلان</label>
+        <select id="dealType" disabled><option value="sale" selected>بيع</option></select>
+      </div>
+      <div>
+        <label>نوع العلف</label>
+        <select id="feedType" required></select>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>الكمية (طن)</label>
+        <input id="qtyTons" type="number" min="0.1" step="0.1" required>
+      </div>
+      <div>
+        <label>سعر الطن (دولار)</label>
+        <input id="pricePerTon" type="number" min="0" step="0.01" required placeholder="مثال: 250">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>حالة العلف</label>
+        <select id="condition" required>
+          <option value="جيد">جيد</option><option value="متوسط">متوسط</option>
+          <option value="ممتاز">ممتاز</option><option value="رديء">رديء</option>
+        </select>
+      </div>
+      <div>
+        <label>المحافظة</label>
+        <select id="governorate" required>
+          <option value="">اختر المحافظة</option>
+          <option>دمشق</option><option>ريف دمشق</option><option>حلب</option>
+          <option>حمص</option><option>حماة</option><option>اللاذقية</option>
+          <option>طرطوس</option><option>إدلب</option><option>دير الزور</option>
+          <option>الرقة</option><option>الحسكة</option><option>درعا</option>
+          <option>السويداء</option><option>القنيطرة</option>
+        </select>
+      </div>
+    </div>
+    <label>مكان تواجد المادة العلفية (تفصيلي)</label>
+    <input id="area" required placeholder="البلدة / الحي / المعبر">
+    <label>وصف المادة العلفية</label>
+    <textarea id="desc" placeholder="نوعية العلف، طريقة التخزين، ملاحظات..."></textarea>
+    <label>صور العلف (حتى 3 صور)</label>
+    <input id="images" type="file" accept="image/*" multiple>
+    <label>فيديو قصير من الهاتف (اختياري)</label>
+    <input id="videoFile" type="file" accept="video/*">
+    <label>أو رابط فيديو (اختياري)</label>
+    <input id="videoUrl" type="url" placeholder="https://...">
+    <div class="check">
+      <input id="shippingAvailable" type="checkbox">
+      <label for="shippingAvailable" style="margin:0">يوجد شحن وتوصيل مأجور (بالليرة السورية الجديدة)</label>
+    </div>
+    <div id="shippingFields" style="display:none;margin-top:8px">
+      <div class="row">
+        <div>
+          <label>الشحن داخل نفس المحافظة (ل.س جديدة / طن)</label>
+          <input id="shipSame" type="number" min="0" step="100" placeholder="مثال: 50000">
+        </div>
+        <div>
+          <label>الشحن للمحافظات المجاورة (ل.س جديدة / طن)</label>
+          <input id="shipNear" type="number" min="0" step="100" placeholder="مثال: 100000">
+        </div>
+      </div>
+      <label>الشحن للمحافظات البعيدة (ل.س جديدة / طن)</label>
+      <input id="shipFar" type="number" min="0" step="100" placeholder="مثال: 200000">
+    </div>
+    <label>طريقة استلام المبلغ من المسؤول</label>
+    <select id="payoutMethod" required>
+      <option value="شام كاش">شام كاش</option>
+      <option value="حوالات الهرم">حوالات الهرم</option>
+      <option value="دفع نقدي عن طريق الوكيل في دمشق">دفع نقدي عن طريق الوكيل في دمشق</option>
+    </select>
+    <label>رقم هاتف البائع السوري (لا يظهر للمشتري)</label>
+    <input id="sellerPhone" type="tel" required pattern="09[0-9]{8}" maxlength="10" placeholder="09XXXXXXXX" inputmode="numeric">
+    <button type="submit">تقديم الطلب للمراجعة</button>
+    <div class="muted" style="margin-top:8px">لن يُنشر الإعلان إلا بعد موافقة المسؤول.</div>
+  </form>
+
+  <div id="listingList"><div class="loading">جاري تحميل الإعلانات...</div></div>
+</section>
+
+<div id="adminLock" style="text-align:center;padding:20px">
+  <button type="button" onclick="loginAdmin()">🔒 دخول المسؤول</button>
+</div>
+
+<div id="adminSection" style="display:none">
+  <section>
+    <h2>لوحة المسؤول</h2>
+    <div class="admin-note">لا تشارك هذه المنطقة. كلمة السر الحالية: <code>ra3i2026</code> (غيّرها من الكود لاحقاً)</div>
+
+    <h3>💵 سعر صرف الدولار (السوق السوداء)</h3>
+    <div class="rate-box">
+      <label style="margin:0">1 دولار =</label>
+      <input id="rateInput" type="number" min="1" step="1">
+      <label style="margin:0">ل.س جديدة</label>
+      <button type="button" onclick="saveRate()">تحديث السعر</button>
+    </div>
+
+    <h3>📋 تحديث نشرة الأسعار</h3>
+    <div class="row">
+      <div>
+        <label>تاريخ النشرة</label>
+        <input id="boardDateInput" type="date">
+      </div>
+      <div>
+        <label>المحافظة</label>
+        <select id="adminGovSelect"></select>
+      </div>
+    </div>
+    <div id="adminPriceInputs"></div>
+    <button type="button" onclick="saveAdminBoard()">💾 نشر أسعار هذه المحافظة (تظهر فوراً للجميع)</button>
+
+    <h3>طلبات بانتظار الموافقة</h3>
+    <div id="pendingList"><div class="loading">جاري التحميل...</div></div>
+    <h3>الإعلانات المنشورة</h3>
+    <div id="publishedList"><div class="loading">جاري التحميل...</div></div>
+    <button type="button" onclick="logoutAdmin()" class="danger">🔒 خروج من لوحة المسؤول</button>
+  </section>
+</div>
+
+</main>
+
+<script type="module">
+// ═══════════════════════════════════════════════════════════
+// 🔥 إعدادات Firebase — ضع إعداداتك هنا
+// ═══════════════════════════════════════════════════════════
+const firebaseConfig = {
+  apiKey: "XXXX",
+  authDomain: "XXXX",
+  projectId: "XXXX",
+  storageBucket: "XXXX",
+  messagingSenderId: "XXXX",
+  appId: "XXXX"
+};
+// ═══════════════════════════════════════════════════════════
+
+const CONFIGURED = firebaseConfig.apiKey && firebaseConfig.apiKey !== "XXXX";
+if(!CONFIGURED){ document.getElementById("firebaseWarn").style.display = "block"; }
+
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.0/firebase-app.js';
+import { initializeFirestore, persistentLocalCache, persistentSingleTabManager, doc, onSnapshot, setDoc, collection, addDoc, deleteDoc, query, orderBy } from 'https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore.js';
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.14.0/firebase-storage.js';
+
+// ── الثوابت ──
+const FEEDS = ["برسيم","ذرة","شعير","صويا","تبن","غير ذلك"];
+const GOVERNORATES = ["دمشق","ريف دمشق","حلب","حمص","حماة","اللاذقية","طرطوس","إدلب","دير الزور","الرقة","الحسكة","درعا","السويداء","القنيطرة"];
+const CONDITIONS = ["جيد","متوسط","ممتاز","رديء"];
+const COMMISSION_USD_PER_TON = 3;
+const ADMIN_PHONE = "09XXXXXXXX";
+const PAYMENT_METHODS = ["شام كاش","حوالات الهرم","دفع نقدي عن طريق الوكيل في دمشق"];
+const DEFAULT_RATE = 12000;
+const CURRENCY_LABEL = "ل.س جديدة";
+const ADMIN_PASSWORD = "ra3i2026";
+
+// ── تهيئة Firebase ──
+let app, db, storage;
+if(CONFIGURED){
+  app = initializeApp(firebaseConfig);
+  db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
+  storage = getStorage(app);
+}
+
+// ── أدوات ──
+function esc(s){ return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])) }
+function money(usd, rate){ const n = Number(usd||0); const syp = n * rate; return `$${n.toLocaleString("en-US",{maximumFractionDigits:2})} <span class="syp">≈ ${Math.round(syp).toLocaleString("en-US")} ${CURRENCY_LABEL}</span>` }
+function sypMoney(amount){ return `${Math.round(Number(amount||0)).toLocaleString("en-US")} ${CURRENCY_LABEL}` }
+
+// ── الحالة ──
+const state = { rate: DEFAULT_RATE, board: { date: "", updatedAt: null, data: {} }, listings: [], pending: [], isAdmin: sessionStorage.getItem("admin_unlocked")==="1" };
+
+// ── رسم سعر الصرف ──
+function renderTopRate(){
+  document.getElementById("topRate").textContent = `💵 سعر الصرف: 1 دولار = ${state.rate.toLocaleString("en-US")} ${CURRENCY_LABEL}`;
+  const r = document.getElementById("rateInput");
+  if(r) r.value = state.rate;
+}
+
+// ── رسم النشرة للمستخدم ──
+function renderUserBoard(){
+  const gov = document.getElementById("userGovSelect").value || GOVERNORATES[0];
+  document.getElementById("boardDate").textContent = state.board.date ? "📅 نشرة " + state.board.date : "—";
+  document.getElementById("boardUpdated").textContent = state.board.updatedAt
+    ? "آخر تحديث: " + new Date(state.board.updatedAt.toMillis ? state.board.updatedAt.toMillis() : state.board.updatedAt).toLocaleString("ar-SY")
+    : "لم يتم النشر بعد";
+
+  const govData = (state.board.data && state.board.data[gov]) || {};
+  const items = [];
+  FEEDS.forEach(feed => {
+    const p = govData[feed];
+    if(!p || !p.price) return;
+    items.push(`
+      <div class="price-row">
+        <div class="price-row-left">
+          <b>${esc(feed)}</b>
+          <span class="badge warn">${esc(p.condition)}</span>
+          <div class="muted" style="margin-top:6px">النطاق ±2%: ${money(p.price*0.98, state.rate)} — ${money(p.price*1.02, state.rate)}</div>
+        </div>
+        <div class="price-row-right">
+          <div class="price-usd">${money(p.price, state.rate)}</div>
+          <div class="muted">للطن</div>
+        </div>
+      </div>`);
+  });
+  document.getElementById("userPriceBoard").innerHTML = items.length
+    ? `<div class="price-board">${items.join("")}</div>`
+    : `<div class="empty">لا توجد أسعار مسجلة لمحافظة ${esc(gov)} بعد</div>`;
+}
+
+// ── رسم لوحة تحكم النشرة ──
+function renderAdminInputs(){
+  const gov = document.getElementById("adminGovSelect").value || GOVERNORATES[0];
+  document.getElementById("boardDateInput").value = state.board.date || new Date().toISOString().slice(0,10);
+  const govData = (state.board.data && state.board.data[gov]) || {};
+  let html = `<table class="admin-table"><thead><tr><th>نوع العلف</th><th>السعر (USD)</th><th>الحالة</th></tr></thead><tbody>`;
+  FEEDS.forEach(feed => {
+    const p = govData[feed] || { price: 0, condition: "جيد" };
+    html += `<tr>
+      <td><b>${esc(feed)}</b></td>
+      <td><input type="number" min="0" step="0.01" data-feed="${esc(feed)}" data-field="price" value="${p.price||''}" placeholder="0"></td>
+      <td><select data-feed="${esc(feed)}" data-field="condition">${CONDITIONS.map(c=>`<option ${c===p.condition?"selected":""}>${c}</option>`).join("")}</select></td>
+    </tr>`;
+  });
+  document.getElementById("adminPriceInputs").innerHTML = html + "</tbody></table>";
+}
+
+// ── حفظ النشرة في Firestore ──
+async function saveAdminBoard(){
+  if(!CONFIGURED){ alert("Firebase غير مُعد"); return; }
+  const gov = document.getElementById("adminGovSelect").value || GOVERNORATES[0];
+  const date = document.getElementById("boardDateInput").value || new Date().toISOString().slice(0,10);
+  const newData = JSON.parse(JSON.stringify(state.board.data || {}));
+  if(!newData[gov]) newData[gov] = {};
+  document.querySelectorAll("#adminPriceInputs input, #adminPriceInputs select").forEach(el => {
+    const feed = el.dataset.feed;
+    if(!newData[gov][feed]) newData[gov][feed] = { price: 0, condition: "جيد" };
+    if(el.dataset.field === "price") newData[gov][feed].price = Number(el.value) || 0;
+    if(el.dataset.field === "condition") newData[gov][feed].condition = el.value;
+  });
+  try{
+    await setDoc(doc(db, "config", "main"), {
+      rate: state.rate, boardDate: date, boardUpdatedAt: new Date(), board: newData
+    }, { merge: true });
+    alert("✅ تم النشر — ستظهر التحديثات لكل المستخدمين فوراً");
+  }catch(e){ alert("خطأ: " + e.message); }
+}
+
+async function saveRate(){
+  if(!CONFIGURED){ alert("Firebase غير مُعد"); return; }
+  const v = Number(document.getElementById("rateInput").value);
+  if(!v || v <= 0){ alert("سعر صرف غير صحيح"); return; }
+  try{
+    await setDoc(doc(db, "config", "main"), { rate: v }, { merge: true });
+    alert("✅ تم تحديث سعر الصرف");
+  }catch(e){ alert("خطأ: " + e.message); }
+}
+
+// ── الاستماع الحقيقي لـ Firestore ──
+function subscribeConfig(){
+  if(!CONFIGURED) return;
+  onSnapshot(doc(db, "config", "main"), snap => {
+    if(snap.exists()){
+      const d = snap.data();
+      state.rate = d.rate || DEFAULT_RATE;
+      state.board = { date: d.boardDate || "", updatedAt: d.boardUpdatedAt || null, data: d.board || {} };
+    }
+    renderTopRate(); renderUserBoard(); renderAdminInputs();
+  }, err => console.error("config:", err));
+}
+
+function subscribeListings(){
+  if(!CONFIGURED) return;
+  const q = query(collection(db, "listings"), orderBy("publishedAt", "desc"));
+  onSnapshot(q, snap => {
+    state.listings = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderListings();
+    renderPublished();
+  }, err => console.error("listings:", err));
+}
+
+let pendingUnsub = null;
+function subscribePending(){
+  if(!CONFIGURED || !state.isAdmin) return;
+  if(pendingUnsub){ pendingUnsub(); pendingUnsub = null; }
+  pendingUnsub = onSnapshot(collection(db, "pending"), snap => {
+    state.pending = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderPending();
+  }, err => console.error("pending:", err));
+}
+
+// ── تحميل صور/فيديو ──
+async function compressImage(file, maxW=800, quality=.7){
+  return new Promise((resolve,reject)=>{
+    const img = new Image(); const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const scale = Math.min(1, maxW/img.width);
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width*scale); c.height = Math.round(img.height*scale);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(b => resolve(b), "image/jpeg", quality);
+    };
+    img.onerror = reject; img.src = url;
+  });
+}
+async function uploadImage(file){
+  const blob = await compressImage(file);
+  const path = `listings/${Date.now()}_${Math.random().toString(36).slice(2)}.jpg`;
+  const r = storageRef(storage, path);
+  await uploadBytes(r, blob);
+  return await getDownloadURL(r);
+}
+async function uploadVideo(file){
+  const path = `listings/${Date.now()}_${Math.random().toString(36).slice(2)}.${(file.name||"v").split(".").pop()}`;
+  const r = storageRef(storage, path);
+  await uploadBytes(r, file);
+  return await getDownloadURL(r);
+}
+
+// ── تقديم إعلان ──
+document.getElementById("shippingAvailable").addEventListener("change", function(){
+  document.getElementById("shippingFields").style.display = this.checked ? "block" : "none";
+});
+
+document.getElementById("listingForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if(!CONFIGURED){ alert("Firebase غير مُعد"); return; }
+  const phone = document.getElementById("sellerPhone").value.trim();
+  if(!/^09[0-9]{8}$/.test(phone)){ alert("رقم هاتف سوري غير صحيح"); return; }
+
+  const submitBtn = e.target.querySelector('button[type="submit"]');
+  submitBtn.disabled = true; submitBtn.textContent = "جاري الرفع...";
+
+  try{
+    const imgFiles = [...document.getElementById("images").files].slice(0,3);
+    const imageUrls = [];
+    for(const f of imgFiles){ if(f.type.startsWith("image/")) imageUrls.push(await uploadImage(f)); }
+
+    let videoUrl = document.getElementById("videoUrl").value.trim();
+    const vf = document.getElementById("videoFile").files[0];
+    if(vf && !videoUrl) videoUrl = await uploadVideo(vf);
+
+    const shippingAvailable = document.getElementById("shippingAvailable").checked;
+    const item = {
+      dealType: "sale",
+      feed: document.getElementById("feedType").value,
+      condition: document.getElementById("condition").value,
+      qty: Number(document.getElementById("qtyTons").value),
+      price: Number(document.getElementById("pricePerTon").value),
+      area: document.getElementById("area").value.trim(),
+      governorate: document.getElementById("governorate").value,
+      desc: document.getElementById("desc").value.trim(),
+      imageUrls, videoUrl,
+      shippingAvailable,
+      shipSame: shippingAvailable ? (Number(document.getElementById("shipSame").value)||0) : 0,
+      shipNear: shippingAvailable ? (Number(document.getElementById("shipNear").value)||0) : 0,
+      shipFar:  shippingAvailable ? (Number(document.getElementById("shipFar").value)||0)  : 0,
+      commissionPerTon: COMMISSION_USD_PER_TON,
+      payoutMethod: document.getElementById("payoutMethod").value,
+      sellerPhone: phone,
+      createdAt: new Date(), status: "pending"
+    };
+    await addDoc(collection(db, "pending"), item);
+    e.target.reset();
+    document.getElementById("shippingFields").style.display = "none";
+    alert("✅ تم تقديم الطلب — سيظهر للمستخدمين بعد موافقة المسؤول");
+  }catch(err){ alert("خطأ: " + err.message); }
+  finally{ submitBtn.disabled = false; submitBtn.textContent = "تقديم الطلب للمراجعة"; }
+});
+
+// ── طلبات بانتظار الموافقة ──
+function renderPending(){
+  const box = document.getElementById("pendingList");
+  if(!state.pending.length){ box.innerHTML = `<div class="empty">لا توجد طلبات جديدة</div>`; return; }
+  box.innerHTML = state.pending.map(x => `
+    <div class="card">
+      <span class="badge warn">بانتظار الموافقة</span>
+      <div style="margin-top:8px"><b>${esc(x.feed)}</b> — ${esc(x.condition)} — ${x.qty} طن</div>
+      <div class="muted">السعر المطلوب: ${money(x.price, state.rate)} / طن</div>
+      <div class="muted">المكان: ${esc(x.area)} — ${esc(x.governorate)}</div>
+      ${x.desc?`<div class="muted">${esc(x.desc)}</div>`:""}
+      <div class="muted">شحن: ${x.shippingAvailable ? `داخل ${esc(x.governorate)}: ${sypMoney(x.shipSame)} — مجاورة: ${sypMoney(x.shipNear)} — بعيدة: ${sypMoney(x.shipFar)}` : "غير متوفر"}</div>
+      <div class="muted">طريقة الاستلام: ${esc(x.payoutMethod)}</div>
+      <div class="muted">هاتف البائع (سري): <a href="tel:${esc(x.sellerPhone)}">${esc(x.sellerPhone)}</a></div>
+      <div class="media">${(x.imageUrls||[]).map(s=>`<img src="${s}">`).join("")}${x.videoUrl?`<video src="${esc(x.videoUrl)}" controls></video>`:""}</div>
+      <div class="row" style="margin-top:10px">
+        <button type="button" onclick="approve('${x.id}')">موافقة ونشر</button>
+        <button type="button" class="danger" onclick="reject('${x.id}')">رفض</button>
+      </div>
+    </div>`).join("");
+}
+
+async function approve(id){
+  try{
+    const x = state.pending.find(p => p.id === id);
+    if(!x) return;
+    const { id: _, ...data } = x;
+    await setDoc(doc(db, "listings", id), { ...data, status: "published", publishedAt: new Date() });
+    await deleteDoc(doc(db, "pending", id));
+  }catch(e){ alert("خطأ: " + e.message); }
+}
+async function reject(id){
+  if(!confirm("تأكيد رفض الطلب؟")) return;
+  try{ await deleteDoc(doc(db, "pending", id)); }
+  catch(e){ alert("خطأ: " + e.message); }
+}
+
+// ── الإعلانات المنشورة (للمستخدمين) ──
+function shippingDisplay(x){
+  if(!x.shippingAvailable) return `<div class="muted">🚚 الشحن: غير متوفر</div>`;
+  const parts = [];
+  if(x.shipSame) parts.push(`داخل ${esc(x.governorate)}: <b>${sypMoney(x.shipSame)}</b> / طن`);
+  if(x.shipNear) parts.push(`محافظات مجاورة: <b>${sypMoney(x.shipNear)}</b> / طن`);
+  if(x.shipFar)  parts.push(`محافظات بعيدة: <b>${sypMoney(x.shipFar)}</b> / طن`);
+  return parts.length ? `<div class="muted">🚚 الشحن:<br>${parts.join("<br>")}</div>` : "";
+}
+
+function renderListings(){
+  const box = document.getElementById("listingList");
+  if(!state.listings.length){ box.innerHTML = `<div class="empty">لا توجد إعلانات منشورة حالياً</div>`; return; }
+  box.innerHTML = state.listings.map(x => {
+    const perTonUSD = x.price + (x.commissionPerTon||0);
+    const grandUSD = perTonUSD * x.qty;
+    const shipVals = [x.shipSame, x.shipNear, x.shipFar].filter(v=>v>0);
+    const shipMin = shipVals.length ? Math.min(...shipVals) : 0;
+    const shipMax = shipVals.length ? Math.max(...shipVals) : 0;
+    const grandSYP = perTonUSD * state.rate * x.qty;
+    return `
+      <div class="card">
+        <span class="badge">بيع — ${esc(x.feed)}</span>
+        <span class="badge warn">${esc(x.condition)}</span>
+        <span class="badge rate">${esc(x.governorate)}</span>
+        <div style="margin-top:8px"><b>${x.qty} طن</b> — ${money(x.price, state.rate)} / طن</div>
+        <div class="muted">المكان: ${esc(x.area)}</div>
+        ${x.desc?`<div class="muted">${esc(x.desc)}</div>`:""}
+        <div class="media">${(x.imageUrls||[]).map(s=>`<img src="${s}" alt="صورة العلف">`).join("")}${x.videoUrl?`<video src="${esc(x.videoUrl)}" controls playsinline></video>`:""}</div>
+        <hr style="border:0;border-top:1px solid var(--line);margin:10px 0">
+        <div class="muted">سعر الطن: ${money(x.price, state.rate)}</div>
+        <div class="muted">عمولة المنصة: ${money(x.commissionPerTon, state.rate)} / طن</div>
+        <div>الإجمالي للطن (بدون شحن): <b>${money(perTonUSD, state.rate)}</b></div>
+        <div class="total">الإجمالي الكلي (بدون شحن): ${money(grandUSD, state.rate)}</div>
+        ${shippingDisplay(x)}
+        ${shipVals.length ? `<div class="muted" style="margin-top:6px">📊 مع الشحن يتراوح بين <b>${sypMoney(grandSYP + shipMin*x.qty)}</b> و <b>${sypMoney(grandSYP + shipMax*x.qty)}</b></div>`:""}
+        <div class="pay-info">💳 طرق الدفع: ${PAYMENT_METHODS.join(" - ")}<br>🏦 للتواصل والدفع عبر المسؤول مباشرة.</div>
+        <div style="margin-top:10px"><a href="tel:${esc(ADMIN_PHONE)}"><button type="button" class="alt">📞 تواصل مع المسؤول (${esc(ADMIN_PHONE)})</button></a></div>
+      </div>`;
+  }).join("");
+}
+
+function renderPublished(){
+  const box = document.getElementById("publishedList");
+  if(!state.listings.length){ box.innerHTML = `<div class="empty">لا توجد إعلانات منشورة</div>`; return; }
+  box.innerHTML = state.listings.map(x => `
+    <div class="card">
+      <span class="badge">منشور</span>
+      <div style="margin-top:8px"><b>${esc(x.feed)}</b> — ${esc(x.condition)} — ${x.qty} طن</div>
+      <div class="muted">السعر: ${money(x.price, state.rate)} / طن — ${esc(x.area)} — ${esc(x.governorate)}</div>
+      <div class="muted">هاتف البائع: ${esc(x.sellerPhone)}</div>
+      <button type="button" class="danger" onclick="unpublish('${x.id}')">إلغاء النشر</button>
+    </div>`).join("");
+}
+async function unpublish(id){
+  if(!confirm("إلغاء نشر الإعلان؟")) return;
+  try{ await deleteDoc(doc(db, "listings", id)); }
+  catch(e){ alert("خطأ: " + e.message); }
+}
+
+// ── المسؤول ──
+function loginAdmin(){
+  const p = prompt("كلمة سر المسؤول:");
+  if(p === ADMIN_PASSWORD){
+    sessionStorage.setItem("admin_unlocked", "1");
+    state.isAdmin = true;
+    document.getElementById("adminSection").style.display = "block";
+    document.getElementById("adminLock").style.display = "none";
+    renderAdminInputs(); subscribePending();
+  } else if(p !== null){ alert("كلمة سر خاطئة"); }
+}
+function logoutAdmin(){
+  sessionStorage.removeItem("admin_unlocked");
+  state.isAdmin = false; state.pending = [];
+  document.getElementById("adminSection").style.display = "none";
+  document.getElementById("adminLock").style.display = "block";
+  if(pendingUnsub){ pendingUnsub(); pendingUnsub = null; }
+}
+
+// ── expose للـ onclick ──
+window.approve = approve;
+window.reject = reject;
+window.unpublish = unpublish;
+window.loginAdmin = loginAdmin;
+window.logoutAdmin = logoutAdmin;
+window.saveRate = saveRate;
+window.saveAdminBoard = saveAdminBoard;
+
+// ── تهيئة الواجهة ──
+const govOpts = GOVERNORATES.map(g=>`<option>${esc(g)}</option>`).join("");
+document.getElementById("userGovSelect").innerHTML = govOpts;
+document.getElementById("adminGovSelect").innerHTML = govOpts;
+document.getElementById("feedType").innerHTML = FEEDS.map(f=>`<option>${esc(f)}</option>`).join("");
+document.getElementById("userGovSelect").addEventListener("change", renderUserBoard);
+document.getElementById("adminGovSelect").addEventListener("change", renderAdminInputs);
+
+if(state.isAdmin){
+  document.getElementById("adminSection").style.display = "block";
+  document.getElementById("adminLock").style.display = "none";
+}
+
+// ── بدء الاستماع ──
+renderTopRate();
+if(CONFIGURED){
+  subscribeConfig();
+  subscribeListings();
+  if(state.isAdmin) subscribePending();
+}
+</script>
+</body>
+</html>
