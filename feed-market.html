@@ -182,7 +182,7 @@
 <div id="adminSection" style="display:none">
   <section>
     <h2>لوحة المسؤول</h2>
-    <div class="admin-note">لا تشارك هذه المنطقة. كلمة السر الحالية: <code>ra3i2026</code> (غيّرها من الكود لاحقاً)</div>
+    <div class="admin-note">لا تشارك هذه المنطقة. كلمة السر الحالية: <code>ra3i2026</code></div>
 
     <h3>💵 سعر صرف الدولار (السوق السوداء)</h3>
     <div class="rate-box">
@@ -218,15 +218,15 @@
 
 <script type="module">
 // ═══════════════════════════════════════════════════════════
-// 🔥 إعدادات Firebase — ضع إعداداتك هنا
+// 🔥 إعدادات Firebase الخاصة بك
 // ═══════════════════════════════════════════════════════════
 const firebaseConfig = {
-  apiKey: "XXXX",
-  authDomain: "XXXX",
-  projectId: "XXXX",
-  storageBucket: "XXXX",
-  messagingSenderId: "XXXX",
-  appId: "XXXX"
+  apiKey: "AIzaSyCo0BUZQ-guIQS6YDHYxZZAuyztQOdnBfw",
+  authDomain: "ra3i-beecb.firebaseapp.com",
+  projectId: "ra3i-beecb",
+  storageBucket: "ra3i-beecb.firebasestorage.app",
+  messagingSenderId: "466357791820",
+  appId: "1:466357791820:web:1ffe8f2136bffa944a98e9"
 };
 // ═══════════════════════════════════════════════════════════
 
@@ -242,11 +242,11 @@ const FEEDS = ["برسيم","ذرة","شعير","صويا","تبن","غير ذل
 const GOVERNORATES = ["دمشق","ريف دمشق","حلب","حمص","حماة","اللاذقية","طرطوس","إدلب","دير الزور","الرقة","الحسكة","درعا","السويداء","القنيطرة"];
 const CONDITIONS = ["جيد","متوسط","ممتاز","رديء"];
 const COMMISSION_USD_PER_TON = 3;
-const ADMIN_PHONE = "0935934130";
+const ADMIN_PHONE = "0935934130"; // ← غيّر هذا الرقم لرقمك الحقيقي
 const PAYMENT_METHODS = ["شام كاش","حوالات الهرم","دفع نقدي عن طريق الوكيل في دمشق"];
 const DEFAULT_RATE = 12000;
 const CURRENCY_LABEL = "ل.س جديدة";
-const ADMIN_PASSWORD = "ra3i@P@ss";
+const ADMIN_PASSWORD = "ra3i@P@ss"; // ← غيّر كلمة السر لاحقاً
 
 // ── تهيئة Firebase ──
 let app, db, storage;
