@@ -102,7 +102,7 @@ small{color:#7a8a80;font-size:12px}
     <input id="mTitle" placeholder="عنوان الإعلان (مثال: خروف عواسي)">
     <input id="mPrice" type="number" placeholder="السعر (ل.س جديدة)">
     <input id="mPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="رقم صاحب الإعلان (للتوثيق الداخلي)">
-    <label>صورة (إجباري — يتم ضغطها ورفعها إلى Firebase Storage)</label>
+    <label>صورة (إجباري — يتم ضغطها وحفظها في Firestore)</label>
     <input id="mImg" type="file" accept="image/*">
     <button onclick="addListing()">نشر الإعلان</button>
     <div id="marketMsg"></div>
@@ -177,9 +177,6 @@ import {
   getFirestore, doc, setDoc, getDoc, deleteDoc,
   collection, addDoc, getDocs, query, orderBy
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
-import {
-  getStorage, ref, uploadString, getDownloadURL, deleteObject
-} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-storage.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCo0BUZQ-guIQS6YDHYxZZAuyztQOdnBfw",
@@ -193,11 +190,10 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-const storage = getStorage(app);
 
 // غيّر هذه القيم إلى رقمك الظاهر للزبائن ورقم/تجزئة المشرف
-const PLATFORM_CONTACT_PHONE = "0944000000";
-const ADMIN_PHONE = "0990000000";
+const PLATFORM_CONTACT_PHONE = "0935934130";
+const ADMIN_PHONE = "0935934130";
 const ADMIN_PASS_HASH = "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9"; // SHA-256 لـ admin123
 
 const SY_PHONE_REGEX = /^09\d{8}$/;
@@ -314,7 +310,7 @@ window.submitCare = async function(){
   render();
 };
 
-function compressImageFile(file, maxWidth = 800, quality = 0.72){
+function compressImageFile(file, maxWidth = 600, quality = 0.62){
   return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
@@ -349,50 +345,46 @@ window.addListing = async function(){
     return;
   }
 
-  msg.innerHTML = '<div class="ok">جاري ضغط ورفع الصورة...</div>';
+  msg.innerHTML = '<div class="ok">جاري ضغط الصورة وحفظ الإعلان...</div>';
   try{
-    const compressed = await compressImageFile(f, 800, 0.72);
-    const listingId = String(Date.now());
-    const storagePath = `listings/${listingId}.jpg`;
-    const storageRef = ref(storage, storagePath);
-    await uploadString(storageRef, compressed.dataUrl, "data_url");
-    const imgUrl = await getDownloadURL(storageRef);
+    const compressed = await compressImageFile(f, 600, 0.62);
+    if(compressed.approxKb > 700){
+      msg.innerHTML = '<div class="alert">حجم الصورة بعد الضغط كبير جدًا؛ اختر صورة أصغر أو أقل دقة.</div>';
+      return;
+    }
 
     const payload = {
       title: t,
       price: pr,
-      ownerPhone, // يُحفظ داخلياً في Firestore ولا يُعرض في الواجهة
+      ownerPhone, // يُحفظ داخليًا في Firestore ولا يُعرض للزبون
       publicPhone: PLATFORM_CONTACT_PHONE,
-      img: imgUrl,
-      storagePath,
+      img: compressed.dataUrl,
+      sizeKb: compressed.approxKb,
       createdAt: Date.now()
     };
 
     const docRef = await addDoc(collection(db, "listings"), payload);
-    listings.unshift({ id: docRef.id, ...payload });
-    DB_LOCAL.set("listings", listings);
+    const newItem = { id: docRef.id, ...payload };
+    listings.unshift(newItem);
+    try{ DB_LOCAL.set("listings", listings); }catch(e){}
 
-    msg.innerHTML = `<div class="ok">تم النشر ✓ (تم ضغط الصورة إلى ~${compressed.approxKb} KB)</div>`;
+    msg.innerHTML = `<div class="ok">تم النشر ✓ (تم ضغط الصورة إلى ~${compressed.approxKb} KB وحفظها في Firestore)</div>`;
     document.getElementById("mTitle").value = "";
     document.getElementById("mPrice").value = "";
     document.getElementById("mImg").value = "";
     render();
   }catch(err){
-    msg.innerHTML = '<div class="alert">تعذر الرفع إلى Storage؛ تحقق من قواعد التخزين أو الاتصال.</div>';
+    msg.innerHTML = '<div class="alert">تعذر حفظ الإعلان في Firestore؛ راجع قواعد الأمان أو حجم الصورة.</div>';
   }
 };
 
 window.deleteListing = async function(id){
   if(!session || !session.isAdmin) return;
-  const item = listings.find(x => x.id === id);
   try{
-    if(item && item.storagePath){
-      await deleteObject(ref(storage, item.storagePath)).catch(()=>{});
-    }
     await deleteDoc(doc(db, "listings", id));
   }catch(e){}
   listings = listings.filter(x => x.id !== id);
-  DB_LOCAL.set("listings", listings);
+  try{ DB_LOCAL.set("listings", listings); }catch(e){}
   render();
 };
 
@@ -437,15 +429,13 @@ async function syncFromCloud(){
 
     const lSnap = await getDocs(query(collection(db, "listings"), orderBy("createdAt", "desc")));
     listings = lSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-    DB_LOCAL.set("listings", listings);
+    try{ DB_LOCAL.set("listings", listings); }catch(e){}
 
     if(session){
       const hSnap = await getDoc(doc(db, "herd_statuses", session.phone));
       myHerdStatus = hSnap.exists() ? hSnap.data() : null;
     }
-  }catch(e){
-    // يبقى التطبيق شغالاً بالبيانات المحلية عند تعذر الاتصال
-  }
+  }catch(e){}
 }
 
 function render(){
