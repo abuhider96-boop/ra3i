@@ -33,8 +33,6 @@ nav div span{display:block;font-size:19px;margin-bottom:2px}
 .alert{background:#fff3cd;border:1px solid #ffe08a;color:#7a5b00;padding:10px;border-radius:10px;font-size:13px;margin-bottom:12px}
 .ok{background:#e8f5ec;border:1px solid #b7e0c4;color:#1f6f43;padding:10px;border-radius:10px;font-size:13px;margin-bottom:12px}
 .badge{display:inline-block;background:#1f6f43;color:#fff;padding:3px 10px;border-radius:20px;font-size:12px}
-.row-actions{display:flex;gap:8px;margin-top:8px}
-.row-actions button{padding:9px;font-size:13px}
 small{color:#7a8a80;font-size:12px}
 </style>
 </head>
@@ -48,7 +46,7 @@ small{color:#7a8a80;font-size:12px}
     <p id="userLine" style="font-size:14px;color:#4a5a50">سجّل رقم هاتفك السوري للبدء (09XXXXXXXX)</p>
     <div id="homeLogin" style="margin-top:10px;">
       <input id="homePhone" type="tel" inputmode="numeric" maxlength="10" placeholder="09XXXXXXXX">
-      <input id="homePass" type="password" placeholder="رمز الدخول (للمشرف أو حماية الحساب)">
+      <input id="homePass" type="password" placeholder="رمز الدخول (للمشرف فقط)">
       <button onclick="loginFromHome()">دخول</button>
       <div id="homeLoginMsg" style="margin-top:8px"></div>
     </div>
@@ -104,7 +102,7 @@ small{color:#7a8a80;font-size:12px}
     <input id="mTitle" placeholder="عنوان الإعلان (مثال: خروف عواسي)">
     <input id="mPrice" type="number" placeholder="السعر (ل.س جديدة)">
     <input id="mPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="رقم صاحب الإعلان (للتوثيق الداخلي)">
-    <label>صورة (إجباري — يتم ضغطها تلقائياً)</label>
+    <label>صورة (إجباري — يتم ضغطها ورفعها إلى Firebase Storage)</label>
     <input id="mImg" type="file" accept="image/*">
     <button onclick="addListing()">نشر الإعلان</button>
     <div id="marketMsg"></div>
@@ -133,7 +131,7 @@ small{color:#7a8a80;font-size:12px}
   <div class="card">
     <h3>حسابي</h3>
     <input id="loginPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="رقم الهاتف السوري (09XXXXXXXX)">
-    <input id="loginPass" type="password" placeholder="رمز الدخول (للمشرف أو حماية الحساب)">
+    <input id="loginPass" type="password" placeholder="رمز الدخول (للمشرف فقط)">
     <button onclick="login()">دخول</button>
     <button class="btn-sec" style="margin-top:8px" onclick="logout()">تسجيل خروج</button>
     <div id="loginMsg"></div>
@@ -172,55 +170,76 @@ small{color:#7a8a80;font-size:12px}
   <div onclick="go('account')" id="nav-account"><span>👤</span>حسابي</div>
 </nav>
 
-<script>
-// الرقم الظاهر للزبائن في إعلانات بيع المواشي (رقمك أنت)
-const PLATFORM_CONTACT_PHONE = '0935934130';
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import {
+  getFirestore, doc, setDoc, getDoc, deleteDoc,
+  collection, addDoc, getDocs, query, orderBy
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+import {
+  getStorage, ref, uploadString, getDownloadURL, deleteObject
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-storage.js";
 
-// تجزئة SHA-256 لحماية صلاحية المشرف محلياً (الاعتماد النهائي يجب أن يكون عبر Backend/Firebase Auth)
-const ADMIN_PHONE = '0935934130';
-const ADMIN_PASS_HASH = '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9'; // SHA-256 لـ admin123 (غيّره قبل النشر)
-
-const DB = {
-  get(k,d){try{return JSON.parse(localStorage.getItem('ra3i_'+k))??d}catch(e){return d}},
-  set(k,v){localStorage.setItem('ra3i_'+k,JSON.stringify(v))}
+const firebaseConfig = {
+  apiKey: "AIzaSyCo0BUZQ-guIQS6YDHYxZZAuyztQOdnBfw",
+  authDomain: "ra3i-beecb.firebaseapp.com",
+  projectId: "ra3i-beecb",
+  storageBucket: "ra3i-beecb.firebasestorage.app",
+  messagingSenderId: "466357791820",
+  appId: "1:466357791820:web:1ffe8f2136bffa944a98e9"
 };
 
-const SY_PHONE_REGEX = /^09\d{8}$/;
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const storage = getStorage(app);
 
-// حالات القطيع مرتبطة برقم الهاتف فقط (خصوصية كاملة)
-let session = DB.get('session', null); // { phone, isAdmin, token }
-let herdStatuses = DB.get('herd_statuses', {}); // { '09XXXXXXXX': { status, note, updatedAt } }
-let requests = DB.get('requests', []);
-let listings = DB.get('listings', []);
-let price = DB.get('price', null);
+// غيّر هذه القيم إلى رقمك الظاهر للزبائن ورقم/تجزئة المشرف
+const PLATFORM_CONTACT_PHONE = "0944000000";
+const ADMIN_PHONE = "0990000000";
+const ADMIN_PASS_HASH = "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9"; // SHA-256 لـ admin123
+
+const SY_PHONE_REGEX = /^09\d{8}$/;
+const DB_LOCAL = {
+  get(k,d){try{return JSON.parse(localStorage.getItem("ra3i_"+k))??d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem("ra3i_"+k,JSON.stringify(v))}catch(e){}}
+};
+
+let session = DB_LOCAL.get("session", null);
+let requests = DB_LOCAL.get("requests", []);
+let listings = DB_LOCAL.get("listings", []);
+let price = DB_LOCAL.get("price", null);
+let myHerdStatus = null;
 
 async function sha256(text){
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,"0")).join("");
 }
 
 function formatPrice(val){
   const num = Number(val);
-  if(Number.isNaN(num)) return val;
-  return num.toLocaleString('ar-SY') + ' ل.س جديدة';
+  return Number.isNaN(num) ? val : num.toLocaleString("ar-SY") + " ل.س جديدة";
 }
 
 function escapeHtml(str){
-  return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  return String(str).replace(/[&<>"']/g, m => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[m]));
 }
 
-function go(id){
-  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
-  document.querySelectorAll('nav div').forEach(a=>a.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  const n = document.getElementById('nav-'+id);
-  if(n) n.classList.add('active');
+window.go = function(id){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+  document.querySelectorAll("nav div").forEach(a=>a.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  const n = document.getElementById("nav-"+id);
+  if(n) n.classList.add("active");
   render();
-}
+};
 
-async function performLogin(phone, pass, targetMsgId){
-  const msgEl = document.getElementById(targetMsgId);
-  const p = (phone || '').trim();
+async function performLogin(phone, pass, msgId){
+  const msgEl = document.getElementById(msgId);
+  const p = (phone || "").trim();
   if(!SY_PHONE_REGEX.test(p)){
     msgEl.innerHTML = '<div class="alert">أدخل رقم هاتف سوريًا صحيحًا (09XXXXXXXX)</div>';
     return;
@@ -228,74 +247,73 @@ async function performLogin(phone, pass, targetMsgId){
 
   let isAdmin = false;
   if(p === ADMIN_PHONE){
-    const hash = await sha256(pass || '');
+    const hash = await sha256(pass || "");
     if(hash !== ADMIN_PASS_HASH){
-      msgEl.innerHTML = '<div class="alert">رمز المشرف غير صحيح — تم رفض صلاحية الإدارة</div>';
+      msgEl.innerHTML = '<div class="alert">رمز المشرف غير صحيح</div>';
       return;
     }
     isAdmin = true;
   }
 
-  session = {
-    phone: p,
-    isAdmin,
-    token: crypto.randomUUID ? crypto.randomUUID() : String(Date.now())
-  };
-  DB.set('session', session);
-  msgEl.innerHTML = `<div class="ok">تم الدخول بنجاح ✓ ${isAdmin ? '(مشرف موثّق)' : ''}</div>`;
+  try{ await signInAnonymously(auth); }catch(e){}
+
+  session = { phone: p, isAdmin };
+  DB_LOCAL.set("session", session);
+  msgEl.innerHTML = `<div class="ok">تم الدخول بنجاح ✓ ${isAdmin ? "(مشرف)" : ""}</div>`;
+  await syncFromCloud();
   render();
 }
 
-function loginFromHome(){
-  performLogin(
-    document.getElementById('homePhone').value,
-    document.getElementById('homePass').value,
-    'homeLoginMsg'
-  );
-}
+window.loginFromHome = () => performLogin(
+  document.getElementById("homePhone").value,
+  document.getElementById("homePass").value,
+  "homeLoginMsg"
+);
 
-function login(){
-  performLogin(
-    document.getElementById('loginPhone').value,
-    document.getElementById('loginPass').value,
-    'loginMsg'
-  );
-}
+window.login = () => performLogin(
+  document.getElementById("loginPhone").value,
+  document.getElementById("loginPass").value,
+  "loginMsg"
+);
 
-function logout(){
+window.logout = function(){
   session = null;
-  localStorage.removeItem('ra3i_session');
+  myHerdStatus = null;
+  localStorage.removeItem("ra3i_session");
   render();
-}
+};
 
-function submitCare(){
-  const p = document.getElementById('carePhone').value.trim();
-  const h = parseInt(document.getElementById('careHeads').value, 10);
-  const type = document.getElementById('careType').value;
-  const notes = document.getElementById('careNotes').value.trim();
-  const msg = document.getElementById('careMsg');
+window.submitCare = async function(){
+  const p = document.getElementById("carePhone").value.trim();
+  const h = parseInt(document.getElementById("careHeads").value, 10);
+  const type = document.getElementById("careType").value;
+  const notes = document.getElementById("careNotes").value.trim();
+  const msg = document.getElementById("careMsg");
 
-  if(!SY_PHONE_REGEX.test(p)){msg.innerHTML='<div class="alert">رقم هاتف سوري غير صحيح (09XXXXXXXX)</div>';return;}
+  if(!SY_PHONE_REGEX.test(p)){msg.innerHTML='<div class="alert">رقم هاتف سوري غير صحيح</div>';return;}
   if(!h || h < 5){msg.innerHTML='<div class="alert">الحد الأدنى 5 رؤوس</div>';return;}
-  if(type !== 'male'){msg.innerHTML='<div class="alert">النوع ذكر فقط حاليًا</div>';return;}
 
-  requests.push({
-    id: Date.now(),
-    phone: p,
-    heads: h,
-    type,
-    notes,
-    status: 'قيد المراجعة',
-    date: new Date().toLocaleDateString('ar-SY')
-  });
-  DB.set('requests', requests);
-  msg.innerHTML = '<div class="ok">تم إرسال الطلب ✓ سنتواصل معك</div>';
-  document.getElementById('careHeads').value = '';
-  document.getElementById('careNotes').value = '';
+  const item = {
+    phone: p, heads: h, type, notes,
+    status: "قيد المراجعة",
+    date: new Date().toLocaleDateString("ar-SY"),
+    createdAt: Date.now()
+  };
+
+  try{
+    const docRef = await addDoc(collection(db, "care_requests"), item);
+    requests.unshift({ id: docRef.id, ...item });
+  }catch(e){
+    requests.unshift({ id: String(Date.now()), ...item });
+  }
+
+  DB_LOCAL.set("requests", requests);
+  msg.innerHTML = '<div class="ok">تم إرسال الطلب ✓</div>';
+  document.getElementById("careHeads").value = "";
+  document.getElementById("careNotes").value = "";
   render();
-}
+};
 
-// ضغط احترافي للصور عبر Canvas لتقليل الحجم وحماية مساحة التخزين
 function compressImageFile(file, maxWidth = 800, quality = 0.72){
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -307,195 +325,184 @@ function compressImageFile(file, maxWidth = 800, quality = 0.72){
         height = Math.round((height * maxWidth) / width);
         width = maxWidth;
       }
-      const canvas = document.createElement('canvas');
+      const canvas = document.createElement("canvas");
       canvas.width = width;
       canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, width, height);
-      const dataUrl = canvas.toDataURL('image/jpeg', quality);
-      resolve({
-        dataUrl,
-        approxKb: Math.round((dataUrl.length * 3) / 4 / 1024)
-      });
+      canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+      const dataUrl = canvas.toDataURL("image/jpeg", quality);
+      resolve({ dataUrl, approxKb: Math.round((dataUrl.length * 3) / 4 / 1024) });
     };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error('تعذر قراءة الصورة'));
-    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("img")); };
     img.src = url;
   });
 }
 
-async function addListing(){
-  const t = document.getElementById('mTitle').value.trim();
-  const pr = document.getElementById('mPrice').value;
-  const ownerPhone = document.getElementById('mPhone').value.trim();
-  const f = document.getElementById('mImg').files[0];
-  const msg = document.getElementById('marketMsg');
+window.addListing = async function(){
+  const t = document.getElementById("mTitle").value.trim();
+  const pr = Number(document.getElementById("mPrice").value);
+  const ownerPhone = document.getElementById("mPhone").value.trim();
+  const f = document.getElementById("mImg").files[0];
+  const msg = document.getElementById("marketMsg");
 
-  if(!t || !pr || !ownerPhone){
-    msg.innerHTML = '<div class="alert">أكمل جميع الحقول</div>';
-    return;
-  }
-  if(!SY_PHONE_REGEX.test(ownerPhone)){
-    msg.innerHTML = '<div class="alert">أدخل رقم صاحب الإعلان بصيغة سورية (09XXXXXXXX)</div>';
-    return;
-  }
-  if(!f){
-    msg.innerHTML = '<div class="alert">الصورة إجبارية</div>';
+  if(!t || !pr || !SY_PHONE_REGEX.test(ownerPhone) || !f){
+    msg.innerHTML = '<div class="alert">أكمل الحقول وأدخل رقمًا سوريًا صحيحًا وصورة</div>';
     return;
   }
 
+  msg.innerHTML = '<div class="ok">جاري ضغط ورفع الصورة...</div>';
   try{
     const compressed = await compressImageFile(f, 800, 0.72);
-    const newItem = {
-      id: Date.now(),
+    const listingId = String(Date.now());
+    const storagePath = `listings/${listingId}.jpg`;
+    const storageRef = ref(storage, storagePath);
+    await uploadString(storageRef, compressed.dataUrl, "data_url");
+    const imgUrl = await getDownloadURL(storageRef);
+
+    const payload = {
       title: t,
-      price: Number(pr),
-      ownerPhone, // يُحفظ داخلياً فقط ولا يُعرض للزبون
-      publicPhone: PLATFORM_CONTACT_PHONE, // رقمك أنت الظاهر للزبون
-      img: compressed.dataUrl,
-      sizeKb: compressed.approxKb
+      price: pr,
+      ownerPhone, // يُحفظ داخلياً في Firestore ولا يُعرض في الواجهة
+      publicPhone: PLATFORM_CONTACT_PHONE,
+      img: imgUrl,
+      storagePath,
+      createdAt: Date.now()
     };
-    listings.unshift(newItem);
-    try{
-      DB.set('listings', listings);
-    }catch(e){
-      listings.shift();
-      msg.innerHTML = '<div class="alert">المساحة المحلية ممتلئة؛ احذف إعلانات قديمة أو اربط التخزين بـ Firebase Storage.</div>';
-      return;
-    }
+
+    const docRef = await addDoc(collection(db, "listings"), payload);
+    listings.unshift({ id: docRef.id, ...payload });
+    DB_LOCAL.set("listings", listings);
 
     msg.innerHTML = `<div class="ok">تم النشر ✓ (تم ضغط الصورة إلى ~${compressed.approxKb} KB)</div>`;
-    document.getElementById('mTitle').value = '';
-    document.getElementById('mPrice').value = '';
-    document.getElementById('mImg').value = '';
+    document.getElementById("mTitle").value = "";
+    document.getElementById("mPrice").value = "";
+    document.getElementById("mImg").value = "";
     render();
   }catch(err){
-    msg.innerHTML = '<div class="alert">حدث خطأ أثناء معالجة الصورة</div>';
+    msg.innerHTML = '<div class="alert">تعذر الرفع إلى Storage؛ تحقق من قواعد التخزين أو الاتصال.</div>';
   }
-}
+};
 
-function deleteListing(id){
-  listings = listings.filter(item => item.id !== id);
-  DB.set('listings', listings);
-  render();
-}
-
-function saveHerdStatus(){
+window.deleteListing = async function(id){
   if(!session || !session.isAdmin) return;
-  const target = document.getElementById('targetPhone').value.trim();
-  const status = document.getElementById('targetHealth').value;
-  const note = document.getElementById('targetNote').value.trim();
-  const msg = document.getElementById('adminMsg');
+  const item = listings.find(x => x.id === id);
+  try{
+    if(item && item.storagePath){
+      await deleteObject(ref(storage, item.storagePath)).catch(()=>{});
+    }
+    await deleteDoc(doc(db, "listings", id));
+  }catch(e){}
+  listings = listings.filter(x => x.id !== id);
+  DB_LOCAL.set("listings", listings);
+  render();
+};
+
+window.saveHerdStatus = async function(){
+  if(!session || !session.isAdmin) return;
+  const target = document.getElementById("targetPhone").value.trim();
+  const status = document.getElementById("targetHealth").value;
+  const note = document.getElementById("targetNote").value.trim();
+  const msg = document.getElementById("adminMsg");
 
   if(!SY_PHONE_REGEX.test(target)){
     msg.innerHTML = '<div class="alert">رقم المستخدم غير صحيح</div>';
     return;
   }
-  herdStatuses[target] = {
-    status,
-    note,
-    updatedAt: new Date().toLocaleString('ar-SY')
-  };
-  DB.set('herd_statuses', herdStatuses);
-  msg.innerHTML = '<div class="ok">تم حفظ حالة القطيع الخاصة بالرقم ✓</div>';
-  render();
-}
 
-function setPrice(){
+  const record = { status, note, updatedAt: new Date().toLocaleString("ar-SY") };
+  await setDoc(doc(db, "herd_statuses", target), record, { merge: true });
+  if(session.phone === target) myHerdStatus = record;
+  msg.innerHTML = '<div class="ok">تم حفظ حالة القطيع في Firestore ✓</div>';
+  render();
+};
+
+window.setPrice = async function(){
   if(!session || !session.isAdmin) return;
-  const v = document.getElementById('newPrice').value;
+  const v = Number(document.getElementById("newPrice").value);
   if(!v) return;
-  price = { value: Number(v), date: new Date().toLocaleDateString('ar-SY') };
-  DB.set('price', price);
-  document.getElementById('newPrice').value = '';
+  price = { value: v, date: new Date().toLocaleDateString("ar-SY") };
+  await setDoc(doc(db, "config", "sheep_price"), price);
+  DB_LOCAL.set("price", price);
+  document.getElementById("newPrice").value = "";
   render();
-}
+};
 
-function payNow(){
-  document.getElementById('payMsg').innerHTML = '<div class="ok">سيتم تحويلك لبوابة الدفع المعتمدة بالليرة السورية الجديدة عند ربط الحساب التجاري</div>';
+window.payNow = function(){
+  document.getElementById("payMsg").innerHTML = '<div class="ok">سيتم تحويلك لبوابة الدفع المعتمدة بالليرة السورية الجديدة عند ربط الحساب التجاري</div>';
+};
+
+async function syncFromCloud(){
+  try{
+    const pSnap = await getDoc(doc(db, "config", "sheep_price"));
+    if(pSnap.exists()){ price = pSnap.data(); DB_LOCAL.set("price", price); }
+
+    const lSnap = await getDocs(query(collection(db, "listings"), orderBy("createdAt", "desc")));
+    listings = lSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    DB_LOCAL.set("listings", listings);
+
+    if(session){
+      const hSnap = await getDoc(doc(db, "herd_statuses", session.phone));
+      myHerdStatus = hSnap.exists() ? hSnap.data() : null;
+    }
+  }catch(e){
+    // يبقى التطبيق شغالاً بالبيانات المحلية عند تعذر الاتصال
+  }
 }
 
 function render(){
-  const uLine = document.getElementById('userLine');
-  if(uLine){
-    uLine.textContent = session
-      ? `مسجّل: ${session.phone}${session.isAdmin ? ' (مشرف موثّق)' : ''}`
-      : 'سجّل رقم هاتفك السوري للبدء (09XXXXXXXX)';
-  }
-
-  const hLogin = document.getElementById('homeLogin');
-  const hLogout = document.getElementById('homeLogoutWrap');
-  if(hLogin) hLogin.style.display = session ? 'none' : 'block';
-  if(hLogout) hLogout.style.display = session ? 'block' : 'none';
-
   const isAdmin = Boolean(session && session.isAdmin);
-  const aBox = document.getElementById('adminBox');
-  const aPrice = document.getElementById('adminPriceBox');
-  if(aBox) aBox.style.display = isAdmin ? 'block' : 'none';
-  if(aPrice) aPrice.style.display = isAdmin ? 'block' : 'none';
+  document.getElementById("userLine").textContent = session
+    ? `مسجّل: ${session.phone}${isAdmin ? " (مشرف)" : ""}`
+    : "سجّل رقم هاتفك السوري للبدء (09XXXXXXXX)";
 
-  // تعبئة الرقم تلقائياً عند تسجيل الدخول
+  document.getElementById("homeLogin").style.display = session ? "none" : "block";
+  document.getElementById("homeLogoutWrap").style.display = session ? "block" : "none";
+  document.getElementById("adminBox").style.display = isAdmin ? "block" : "none";
+  document.getElementById("adminPriceBox").style.display = isAdmin ? "block" : "none";
+
   if(session){
-    const cp = document.getElementById('carePhone');
-    const mp = document.getElementById('mPhone');
+    const cp = document.getElementById("carePhone");
+    const mp = document.getElementById("mPhone");
     if(cp && !cp.value) cp.value = session.phone;
     if(mp && !mp.value) mp.value = session.phone;
   }
 
-  // حالة القطيع: خصوصية كاملة لصاحب الرقم فقط
-  const ds = document.getElementById('dailyStatus');
-  if(ds){
-    if(!session){
-      ds.innerHTML = '<small>سجّل الدخول برقمك الخاص لعرض حالة قطيعك</small>';
-    } else {
-      const record = herdStatuses[session.phone];
-      if(!record){
-        ds.innerHTML = '<div class="alert">لا توجد حالة قطيع مسجلة لرقمك حتى الآن.</div>';
-      } else {
-        ds.innerHTML = `<div class="ok">حالة القطيع: ${escapeHtml(record.status)}<br>${record.note ? `<div style="margin-top:4px;font-size:13px">${escapeHtml(record.note)}</div>` : ''}<small>آخر تحديث: ${escapeHtml(record.updatedAt)}</small></div>`;
-      }
-    }
+  const ds = document.getElementById("dailyStatus");
+  if(!session){
+    ds.innerHTML = "<small>سجّل الدخول برقمك الخاص لعرض حالة قطيعك</small>";
+  } else if(!myHerdStatus){
+    ds.innerHTML = '<div class="alert">لا توجد حالة قطيع مسجلة لرقمك حتى الآن.</div>';
+  } else {
+    ds.innerHTML = `<div class="ok">حالة القطيع: ${escapeHtml(myHerdStatus.status)}<br>${myHerdStatus.note ? `<div style="margin-top:4px;font-size:13px">${escapeHtml(myHerdStatus.note)}</div>` : ""}<small>آخر تحديث: ${escapeHtml(myHerdStatus.updatedAt)}</small></div>`;
   }
 
-  // طلباتي
-  const mr = document.getElementById('myRequests');
-  if(mr){
-    const mine = session ? requests.filter(r => r.phone === session.phone) : [];
-    mr.innerHTML = mine.length
-      ? mine.map(r => `<div class="card" style="margin:8px 0;padding:10px"><span class="badge">${escapeHtml(r.status)}</span> ${Number(r.heads)} رؤوس — ${escapeHtml(r.date)}</div>`).join('')
-      : '<small>لا توجد طلبات</small>';
-  }
+  const mr = document.getElementById("myRequests");
+  const mine = session ? requests.filter(r => r.phone === session.phone) : [];
+  mr.innerHTML = mine.length
+    ? mine.map(r => `<div class="card" style="margin:8px 0;padding:10px"><span class="badge">${escapeHtml(r.status)}</span> ${Number(r.heads)} رؤوس — ${escapeHtml(r.date)}</div>`).join("")
+    : "<small>لا توجد طلبات</small>";
 
-  // إعلانات السوق: يظهر رقمك أنت فقط للزبون
-  const l = document.getElementById('listings');
-  if(l){
-    l.innerHTML = listings.length
-      ? listings.map(x => `
-        <div class="listing">
-          <img src="${x.img}" alt="${escapeHtml(x.title)}">
-          <div class="info">
-            <div>${escapeHtml(x.title)}</div>
-            <div class="price">${formatPrice(x.price)}</div>
-            <small>للتواصل: ${escapeHtml(x.publicPhone || PLATFORM_CONTACT_PHONE)}</small>
-            ${isAdmin ? `<button class="btn-danger" onclick="deleteListing(${x.id})">حذف</button>` : ''}
-          </div>
+  const l = document.getElementById("listings");
+  l.innerHTML = listings.length
+    ? listings.map(x => `
+      <div class="listing">
+        <img src="${escapeHtml(x.img)}" alt="${escapeHtml(x.title)}">
+        <div class="info">
+          <div>${escapeHtml(x.title)}</div>
+          <div class="price">${formatPrice(x.price)}</div>
+          <small>للتواصل: ${escapeHtml(x.publicPhone || PLATFORM_CONTACT_PHONE)}</small>
+          ${isAdmin ? `<button class="btn-danger" onclick="deleteListing('${escapeHtml(x.id)}')">حذف</button>` : ""}
         </div>
-      `).join('')
-      : '<small>لا توجد إعلانات</small>';
-  }
+      </div>
+    `).join("")
+    : "<small>لا توجد إعلانات</small>";
 
-  // نشرة الأسعار
-  const pToday = document.getElementById('priceToday');
-  if(pToday){
-    pToday.innerHTML = price
-      ? `<div class="ok" style="font-size:18px">💰 ${formatPrice(price.value)}</div><small>نشرة ${escapeHtml(price.date)}</small>`
-      : '<small>لم تُحدَّث بعد</small>';
-  }
+  const pToday = document.getElementById("priceToday");
+  pToday.innerHTML = price
+    ? `<div class="ok" style="font-size:18px">💰 ${formatPrice(price.value)}</div><small>نشرة ${escapeHtml(price.date)}</small>`
+    : "<small>لم تُحدَّث بعد</small>";
 }
 
-render();
+syncFromCloud().finally(render);
 </script>
 </body>
 </html>
